@@ -1,0 +1,16 @@
+[package]
+name = "bikestripper"
+version = "1.0.0"
+edition = "2024"
+description = "Vodka mod: 'No Mirrors' and 'No Plate' options in the mod shops for every customizable bike"
+publish = false
+
+[lib]
+name = "BikeStripper"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
