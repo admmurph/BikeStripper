@@ -1,5 +1,5 @@
-//! BikeStripper: "No Mirrors" and "No Plate" options in the mod shops, for
-//! every motorcycle that can change its mirrors and plate position.
+//! BikeStripper: "No Mirrors" and "No Plate" options in the mod shops: No Mirrors
+//! for every bike with a mirrors option, No Plate for those with a plate position option.
 //!
 //! The game builds a vehicle's mod-shop options from its kit: a list of parts,
 //! each sold as an item from the item database. This mod adds two parts that
@@ -98,7 +98,21 @@ struct Option_ {
     slot: u32,
     group: bool,
     bones: &'static [u32],
+    /// The bike kits that get this option.
+    kits: &'static [u32],
 }
+
+/// Every bike kit (game 1.0.2.1) with a plate position option: Manchez, Esskey, Alvino V1,
+/// Nightblade, Sanchez, SFB 1000, Lectro, Cliffhanger, Avarus, Zombie, Carbon RS, Double T.
+const PLATE_KITS: [u32; 12] = [
+    0x5e04_9b33, 0x6273_c722, 0x67f5_899e, 0x687f_b2cc, 0x6b06_d49f, 0x6daf_a7f1, 0x8d4b_30d5, 0xa432_9ef5, 0xa551_afd8, 0xbee6_131d, 0xc715_40cc, 0xf8b0_521b,
+];
+/// Every bike kit with a mirrors option: the twelve above, then Aphid, Blazer 4, Enduro,
+/// FCR, Nimbe, Ragno and Sovereign 107 (no plate position option on these).
+const MIRROR_KITS: [u32; 19] = [
+    0x5e04_9b33, 0x6273_c722, 0x67f5_899e, 0x687f_b2cc, 0x6b06_d49f, 0x6daf_a7f1, 0x8d4b_30d5, 0xa432_9ef5, 0xa551_afd8, 0xbee6_131d, 0xc715_40cc, 0xf8b0_521b,
+    0xdb36_f0f9, 0x0312_7ce8, 0xa5e5_bbfd, 0x577f_fc27, 0x0256_572f, 0xa67c_febe, 0x6c8c_f20d,
+];
 
 const OPTIONS: [Option_; 2] = [
     Option_ {
@@ -112,6 +126,7 @@ const OPTIONS: [Option_; 2] = [
         group: true,
         // mirror_l, mirror_r, mirror_l_glass, mirror_r_glass, mirror_base_l, mirror_base_r
         bones: &[0x5a32_3121, 0x70e8_de62, 0xa089_e1f7, 0x8a4a_e813, 0xa503_395d, 0x3e2c_6bad],
+        kits: &MIRROR_KITS,
     },
     Option_ {
         what: "No Plate",
@@ -128,6 +143,7 @@ const OPTIONS: [Option_; 2] = [
             0xed2a_cc8f, 0x3dcd_a6a2, 0x06b8_4fd2, 0xa931_529a, 0xc2a3_b491, 0x8350_eeb2, 0x7e8e_e2c7, 0x567b_0a43, 0x51e7_33c9, 0xdcd8_05b7,
             0xea72_bd6c, 0xab32_d2cc, 0xfee6_4edd, 0xc2cf_161e, 0x40a7_3b88, 0xb0fe_fe56, 0x7f18_bffd, 0x4919_27cf, 0x7c22_79ba,
         ],
+        kits: &PLATE_KITS,
     },
 ];
 
@@ -727,14 +743,18 @@ fn ensure(game: &Game, b: &Built) -> Vec<&'static str> {
     fixed
 }
 
-/// Bikes: kits with both a mirrors option and a plate position option.
-fn bike_kits(game: &Game) -> Vec<usize> {
+/// The bike kits and which of our parts each gets: [(kit, parts)]. A kit only
+/// counts if it really has the slot the option replaces.
+fn bike_kits(game: &Game, built: &[Built]) -> Vec<(usize, Vec<usize>)> {
     game.kits
         .all()
         .into_iter()
-        .filter(|kit| {
-            let slots: HashSet<u32> = kit_parts(*kit).into_iter().filter_map(part_slot).collect();
-            slots.contains(&SLOT_MIRRORS) && slots.contains(&SLOT_PLATE)
+        .filter_map(|kit| {
+            let hash = u32_at(kit + 0x20)?;
+            let slots: HashSet<u32> = kit_parts(kit).into_iter().filter_map(part_slot).collect();
+            let parts: Vec<usize> =
+                OPTIONS.iter().zip(built).filter(|(o, _)| o.kits.contains(&hash) && slots.contains(&o.slot)).map(|(_, b)| b.entry).collect();
+            (!parts.is_empty()).then_some((kit, parts))
         })
         .collect()
 }
@@ -1026,12 +1046,13 @@ fn run(module: usize) {
         ensure(&game, b);
     }
     let t_catalog = started.elapsed().as_secs_f32();
-    let entries: Vec<usize> = built.iter().map(|b| b.entry).collect();
-    let kits = bike_kits(&game);
+    let kits = bike_kits(&game, &built);
     let mut added = 0;
-    for kit in &kits {
-        added += add_to_kit(&mut own, *kit, &entries) as usize;
+    for (kit, parts) in &kits {
+        added += add_to_kit(&mut own, *kit, parts) as usize;
     }
+    let with = |part: usize| kits.iter().filter(|(_, parts)| parts.contains(&part)).count();
+    let (mirror_bikes, plate_bikes) = (with(built[0].entry), with(built[1].entry));
     let found: Vec<bool> = built.iter().map(|b| game.parts.find(b.part_hash) == Some(b.entry)).collect();
     log.line(&format!(
         "steps: parts built {t_built:.2} s, in the catalog {t_catalog:.2} s, kits {:.2} s; catalog flags binary={} sorted={}",
@@ -1040,11 +1061,12 @@ fn run(module: usize) {
         game.parts.looks_sorted()
     ));
     log.line(&format!(
-        "parts in place after {:.1} s: \"No Mirrors\" ${} and \"No Plate\" ${} added to {added} of {} bikes; parts found by the game: {found:?}",
+        "parts in place after {:.1} s: \"No Mirrors\" ${} on {mirror_bikes} of {} bikes, \"No Plate\" ${} on {plate_bikes} of {}; {added} kits changed; parts found by the game: {found:?}",
         started.elapsed().as_secs_f32(),
         prices[0],
+        MIRROR_KITS.len(),
         prices[1],
-        kits.len()
+        PLATE_KITS.len()
     ));
 
     // Setup is done: from here on it is a background watch.
@@ -1080,8 +1102,8 @@ fn run(module: usize) {
                 log.line(&format!("put back after the game reloaded: {fixed:?}"));
             }
         }
-        for kit in &kits {
-            if add_to_kit(&mut own, *kit, &entries) {
+        for (kit, parts) in &kits {
+            if add_to_kit(&mut own, *kit, parts) {
                 log.line(&format!("bike kit {kit:#x} reloaded: options added again"));
             }
         }
@@ -1121,6 +1143,13 @@ mod tests {
         assert_eq!(joaat("bikemod_no_plate"), 0xb77d_1652);
         assert_eq!(joaat("BIKEMOD_NO_MIRRORS_NAME"), 0x6929_f403);
         assert_eq!(joaat("BIKEMOD_NO_PLATE_NAME"), 0x29fa_30ab);
+    }
+
+    #[test]
+    fn every_plate_bike_also_gets_no_mirrors() {
+        assert!(PLATE_KITS.iter().all(|k| MIRROR_KITS.contains(k)));
+        let unique: HashSet<u32> = MIRROR_KITS.iter().copied().collect();
+        assert_eq!(unique.len(), MIRROR_KITS.len());
     }
 
     #[test]

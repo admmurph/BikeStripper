@@ -5,15 +5,21 @@ A [Vodka](https://github.com/skuza-oss/vodka) mod for GTA VI (Xbox build 1.0.2.1
 - **No Mirrors**: takes the mirrors off.
 - **No Plate**: takes off the plate along with its holder, the plate light, the reflector and the rear indicators that hang off the plate frame.
 
-Both cost $15 by default (labor). The options show up for every motorcycle that can change its mirrors and plate position:
+Both cost $15 by default (labor), set in `BikeStripper.ini`.
+
+**No Plate** is on the bikes whose shops have a *plate position* option (mostly sport and dirt bikes). Bikes that only have cosmetic plate options, such as the scooters and cruisers, don't get it. **No Mirrors** is on every bike with a mirrors option:
 
 | Bike | No Mirrors | No Plate |
 |---|---|---|
 | Alvino V1, SFB 1000, Principe Lectro, Carbon RS, Double T, Esskey, Nightblade | yes | yes |
-| Manchez, Avarus, Zombie | likely no change (no stock mirrors) | yes |
-| Sanchez, Cliffhanger | likely no change (no stock mirrors) | likely no change (their plate is not a separate part of the bike) |
+| Manchez, Avarus, Zombie | yes, but likely no change (no stock mirrors) | yes |
+| Sanchez, Cliffhanger | yes, but likely no change (no stock mirrors) | likely no change (their plate is not a separate part of the bike) |
+| Ragno, Sovereign 107, FCR, Nimbe | yes | no plate position option |
+| Aphid, Enduro, Blazer 4 | yes, but likely no change (no stock mirrors) | no plate position option |
 
-Tested in game on the Alvino V1, Double T and Principe Lectro; the other bikes get the same parts.
+Tested in game: Alvino V1, Double T and Principe Lectro (both options), Ragno and Sovereign 107 (No Mirrors). The other bikes get the same parts.
+
+On the off-road bikes the stock look most likely has no mirrors (their mirror options add mirrors rather than replace stock ones), so there "Stock" already means no mirrors.
 
 ## Install
 
