@@ -5,6 +5,8 @@ A [Vodka](https://github.com/skuza-oss/vodka) mod for GTA VI (Xbox build 1.0.2.1
 - **No Mirrors**: takes the mirrors off.
 - **No Plate**: takes off the plate along with its holder, the plate light, the reflector and the rear indicators that hang off the plate frame.
 
+![A sport bike with No Mirrors and No Plate](docs/screenshot.png)
+
 Both cost $15 by default (labor), set in `BikeStripper.ini`.
 
 **No Plate** is on the bikes whose shops have a *plate position* option (mostly sport and dirt bikes). Bikes that only have cosmetic plate options, such as the scooters and cruisers, don't get it. **No Mirrors** is on every bike with a mirrors option:
@@ -70,3 +72,5 @@ cargo build --release
 ```
 
 The DLL is at `target/release/BikeStripper.dll`. `install.ps1` tests and builds it, then copies it into `..\..\Vodka\mods`.
+
+portwatch-verify-enkmvpiceqle
